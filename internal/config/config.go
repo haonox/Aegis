@@ -19,6 +19,7 @@ import (
 
 type Config struct {
 	Server   Server             `yaml:"server"`
+	Executor Executor           `yaml:"executor"`
 	Log      Log                `yaml:"log"`
 	Registry registry.Registry  `yaml:"-"`
 	Auth     auth.Authenticator `yaml:"-"`
@@ -28,6 +29,8 @@ type Config struct {
 type Server struct {
 	Listen            string        `yaml:"listen"`
 	ReadHeaderTimeout time.Duration `yaml:"read_header_timeout"`
+	ReadTimeout       time.Duration `yaml:"read_timeout"`
+	MaxRequestBytes   int64         `yaml:"max_request_bytes"`
 	WriteTimeout      time.Duration `yaml:"write_timeout"`
 	IdleTimeout       time.Duration `yaml:"idle_timeout"`
 	ShutdownTimeout   time.Duration `yaml:"shutdown_timeout"`
@@ -43,11 +46,14 @@ func defaults() Config {
 		Server: Server{
 			Listen:            "127.0.0.1:8080",
 			ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout:       5 * time.Second,
+			MaxRequestBytes:   1 << 20,
 			WriteTimeout:      15 * time.Second,
 			IdleTimeout:       time.Minute,
 			ShutdownTimeout:   10 * time.Second,
 		},
-		Log: Log{Level: slog.LevelInfo, Format: "json"},
+		Executor: Executor{Timeout: 5 * time.Second, MaxResponseBytes: 1 << 20},
+		Log:      Log{Level: slog.LevelInfo, Format: "json"},
 	}
 }
 
@@ -116,10 +122,16 @@ func decode(r io.Reader) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	if err := target.Executor.load(target.Registry, target.Auth); err != nil {
+		return Config{}, err
+	}
 	return target.Config, nil
 }
 
 func (c Config) validate() error {
+	if c.Server.MaxRequestBytes <= 0 {
+		return errors.New("server.max_request_bytes must be positive")
+	}
 	addr, err := netip.ParseAddrPort(c.Server.Listen)
 	if err != nil || addr.Port() == 0 {
 		return errors.New("server.listen must be an IP address and port in range 1-65535")
@@ -129,6 +141,7 @@ func (c Config) validate() error {
 		value time.Duration
 	}{
 		{"read_header_timeout", c.Server.ReadHeaderTimeout},
+		{"read_timeout", c.Server.ReadTimeout},
 		{"write_timeout", c.Server.WriteTimeout},
 		{"idle_timeout", c.Server.IdleTimeout},
 		{"shutdown_timeout", c.Server.ShutdownTimeout},

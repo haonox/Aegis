@@ -1,9 +1,15 @@
 server:
   listen: "127.0.0.1:8080"
   read_header_timeout: 5s
+  read_timeout: 5s
+  max_request_bytes: 1048576
   write_timeout: 15s
   idle_timeout: 60s
   shutdown_timeout: 10s
+
+executor:
+  timeout: 5s
+  max_response_bytes: 1048576
 
 log:
   level: info

@@ -56,7 +56,7 @@ func TestTicketAuthorization(t *testing.T) {
 				res, d, err := g.Authorize(id, p, input)
 				decision = d
 				if err != nil {
-					if res.Target() != "" || d.Allowed {
+					if res.Resolved().Target() != "" || d.Allowed {
 						t.Fatal("failure exposed an executable call")
 					}
 					resp, err := v1.EncodeFailure(id, err)
@@ -67,7 +67,7 @@ func TestTicketAuthorization(t *testing.T) {
 					w.Write(resp.Body)
 					return
 				}
-				execute(res)
+				execute(res.Resolved())
 				w.WriteHeader(http.StatusOK)
 			})
 			req := httptest.NewRequest(v1.Method, v1.Path, strings.NewReader(tc.body))
@@ -114,7 +114,7 @@ func TestAuthorizationFailureHidesTarget(t *testing.T) {
 		want      call.Code
 	}{{"", call.Unauthenticated}, {"support", call.InternalError}} {
 		res, d, err := g.Authorize("req", call.Principal{ID: tc.principal}, in)
-		if err != tc.want || d.Allowed || res.Target() != "" {
+		if err != tc.want || d.Allowed || res.Resolved().Target() != "" {
 			t.Fatalf("unexpected authorization: %+v %v", d, err)
 		}
 	}

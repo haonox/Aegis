@@ -10,6 +10,7 @@
 - `internal/registry` 负责[静态工具注册](docs/registry.md)、精确查找和参数校验。修改参数类型时须检查快照隔离，新增可变类型时必须处理深拷贝。
 - `internal/policy` 编译并评估[工具授权策略](docs/policy.md)。修改匹配语义时须验证默认拒绝、规则冲突与求值失败。
 - `internal/gateway` 串联主体绑定、工具解析和授权，只有授权成功才返回执行目标。
+- `internal/executor` 只执行授权成功的快照。变更上游请求行为时，使用[本地演示](docs/executor.md)验证请求次数、凭据隔离和超时取消。
 - `internal/server` 管理 HTTP 路由、超时和停机流程。后续新增的权限决策应独立于具体协议，并能在不启动 HTTP 服务的情况下测试。
 
 优先使用标准库。新增依赖时说明用途，运行 `go mod tidy` 并一并提交依赖文件的变更。请勿提交凭据和真实工具调用数据。
@@ -21,6 +22,7 @@
 | 命令 | 用途 |
 | --- | --- |
 | `make build` | 将可执行文件写到 `bin/aegis` |
+| `make demo` | 启动临时网关和模拟工具，验证 HTTP 链路后自动退出 |
 | `make fmt` | 格式化 Go 源码 |
 | `make test` | 执行单元测试和本地 HTTP 测试 |
 | `make race` | 运行竞态检测 |

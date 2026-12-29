@@ -23,7 +23,7 @@ policy:
       all_arguments: true
 ```
 
-在仓库根目录校验配置并运行授权测试。测试使用模拟执行入口，不访问示例 URL。实际服务仍只开放健康检查。
+在仓库根目录校验配置并运行授权测试。测试使用模拟执行入口，不访问示例 URL。要通过真实 HTTP 连接验证网关和模拟上游，可运行 [执行器演示](executor.md)。
 
 ```sh
 AEGIS_SUPPORT_TOKEN="$(openssl rand -hex 32)" make check-config CONFIG=configs/policy.yaml
@@ -49,7 +49,7 @@ go test -v -run TestTicketAuthorization ./internal/gateway
 
 ## 决策和执行边界
 
-`Gateway.Authorize` 接收认证适配器生成的请求 ID、已验证主体以及协议输入，依次调用 `call.Bind`、`Registry.Resolve` 和 `Policy.Evaluate`。策略引擎只读取同一注册表生成的参数快照。执行器应只消费授权成功返回的 `registry.Resolved`，不要重新解析请求或重新查找目标。
+`Gateway.Authorize` 接收认证适配器生成的请求 ID、已验证主体以及协议输入，依次调用 `call.Bind`、`Registry.Resolve` 和 `Policy.Evaluate`。策略引擎只读取同一注册表生成的参数快照。授权成功时网关将 `registry.Resolved` 封装为 `gateway.Authorized`。执行器只接受该类型，不重新解析请求或重新选择目标。
 
 - 引擎按主体和工具查找候选规则。遇到匹配的拒绝规则立即拒绝，否则记录第一条命中的允许规则。没有命中时默认拒绝。
 - 对内返回 `call.Decision`，包括授权结果、原因、策略版本和适用的规则 ID。对外的拒绝响应使用 HTTP 403 和 `permission_denied`。快照不匹配或求值失败使用 HTTP 500 和 `internal_error`。两种失败都不返回可执行目标。

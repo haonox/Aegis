@@ -23,7 +23,7 @@ go test -v -run '^TestTicketContract$' ./internal/registry
 | 字段 | 约束 |
 | --- | --- |
 | `name` | 唯一的[协议工具名](tool-call-v1.md)，区分大小写，按完整名称匹配 |
-| `target` | 固定的 HTTP 或 HTTPS 绝对 URL，禁止内嵌凭据、查询串、片段和花括号模板。首版约定后续执行器以 POST 发送 JSON |
+| `target` | 固定的 HTTP 或 HTTPS 绝对 URL，禁止内嵌凭据、查询串、片段和花括号模板。执行器以 POST 发送 JSON |
 | `parameters` | 以参数名为键的映射。省略或为空时只接受空对象。未声明的参数一律拒绝 |
 | `type` | 必填，可选 `string`、`boolean`、`number` |
 | `required` | 默认为 `false`。可选参数可以省略，传入时仍要通过类型校验 |
@@ -37,4 +37,4 @@ go test -v -run '^TestTicketContract$' ./internal/registry
 3. 成功后，`Resolved.Target()` 来自注册表，`Resolved.Call()` 返回已校验参数的独立副本。后续策略和执行器须从同一个 `Resolved` 读取，不得改用原始输入、拼接客户端地址或跟随重定向。
 4. 注册成功不授予执行权限。跨项目查询和删除只要符合工单参数定义，都能通过注册表。后续策略须分别判定主体能否访问该项目、执行该操作。
 
-注册表不连接上游，不检查目标可达性，也不存储凭据。当前服务仅开放健康检查。示例目标是待实现的本地模拟服务地址。
+注册表不连接上游，不检查目标可达性，也不存储凭据。[执行器](executor.md)按工具加载单独的上游凭据。使用 `make demo` 可验证完整 HTTP 链路。

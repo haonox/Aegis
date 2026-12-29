@@ -42,6 +42,7 @@ var failures = map[call.Code]struct {
 	call.Unauthenticated:      {http.StatusUnauthorized, "authentication required"},
 	call.PermissionDenied:     {http.StatusForbidden, "permission denied"},
 	call.ToolNotFound:         {http.StatusNotFound, "tool not found"},
+	call.RequestTooLarge:      {http.StatusRequestEntityTooLarge, "request too large"},
 	call.UnsupportedMediaType: {http.StatusUnsupportedMediaType, "unsupported media type"},
 	call.InvalidArguments:     {http.StatusUnprocessableEntity, "invalid tool arguments"},
 	call.InternalError:        {http.StatusInternalServerError, "internal error"},

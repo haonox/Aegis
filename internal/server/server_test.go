@@ -12,10 +12,22 @@ import (
 	"time"
 
 	"github.com/haonox/Aegis/internal/config"
+	"github.com/haonox/Aegis/internal/executor"
 )
 
+func defaultHandler(t testing.TB) http.Handler {
+	t.Helper()
+	cfg, err := config.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := executor.New(cfg)
+	t.Cleanup(exec.CloseIdleConnections)
+	return routes(cfg, exec)
+}
+
 func TestRoutes(t *testing.T) {
-	handler := routes()
+	handler := defaultHandler(t)
 	for _, tc := range []struct {
 		method, path string
 		status       int
@@ -24,7 +36,8 @@ func TestRoutes(t *testing.T) {
 		{"POST", "/healthz", http.StatusMethodNotAllowed},
 		{"GET", "/", http.StatusNotFound},
 		{"POST", "/tools/call", http.StatusNotFound},
-		{"POST", "/v1/tools/call", http.StatusNotFound},
+		{"POST", "/v1/tools/call", http.StatusUnauthorized},
+		{"GET", "/v1/tools/call", http.StatusMethodNotAllowed},
 	} {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
 			w := httptest.NewRecorder()
@@ -41,7 +54,7 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
-func listen(t *testing.T) net.Listener {
+func listen(t testing.TB) net.Listener {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -58,7 +71,7 @@ func TestListenerFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Run(t.Context(), ln, cfg.Server, slog.New(slog.DiscardHandler)); !errors.Is(err, net.ErrClosed) {
+	if err := Run(t.Context(), ln, cfg, slog.New(slog.DiscardHandler)); !errors.Is(err, net.ErrClosed) {
 		t.Fatalf("expected listener failure, got %v", err)
 	}
 }
@@ -121,7 +134,7 @@ func TestShutdown(t *testing.T) {
 }
 
 func BenchmarkHealth(b *testing.B) {
-	handler := routes()
+	handler := defaultHandler(b)
 	req := httptest.NewRequest("GET", "/healthz", nil)
 	b.ReportAllocs()
 	for b.Loop() {

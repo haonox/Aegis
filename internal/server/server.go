@@ -12,10 +12,19 @@ import (
 	"time"
 
 	"github.com/haonox/Aegis/internal/config"
+	"github.com/haonox/Aegis/internal/executor"
+	"github.com/haonox/Aegis/internal/gateway"
+	v1 "github.com/haonox/Aegis/internal/protocol/v1"
 )
 
-func routes() http.Handler {
+func routes(cfg config.Config, exec *executor.Executor) http.Handler {
 	mux := http.NewServeMux()
+	tools := toolHandler{
+		gateway:         gateway.Gateway{Registry: cfg.Registry, Policy: cfg.Policy},
+		executor:        exec,
+		maxRequestBytes: cfg.Server.MaxRequestBytes,
+	}
+	mux.Handle(v1.Method+" "+v1.Path, v1.RequireAuth(cfg.Auth, tools.handle))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		io.WriteString(w, "{\"status\":\"ok\"}\n")
@@ -24,16 +33,19 @@ func routes() http.Handler {
 }
 
 // Run serves until cancellation or a listener error. It owns ln.
-func Run(ctx context.Context, ln net.Listener, cfg config.Server, logger *slog.Logger) error {
+func Run(ctx context.Context, ln net.Listener, cfg config.Config, logger *slog.Logger) error {
+	exec := executor.New(cfg)
+	defer exec.CloseIdleConnections()
 	srv := &http.Server{
-		Handler:           routes(),
-		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
-		WriteTimeout:      cfg.WriteTimeout,
-		IdleTimeout:       cfg.IdleTimeout,
+		Handler:           routes(cfg, exec),
+		ReadHeaderTimeout: cfg.Server.ReadHeaderTimeout,
+		ReadTimeout:       cfg.Server.ReadTimeout,
+		WriteTimeout:      cfg.Server.WriteTimeout,
+		IdleTimeout:       cfg.Server.IdleTimeout,
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError),
 	}
 	logger.Info("listening", "address", ln.Addr().String())
-	return serve(ctx, srv, ln, cfg.ShutdownTimeout)
+	return serve(ctx, srv, ln, cfg.Server.ShutdownTimeout)
 }
 
 func serve(ctx context.Context, srv *http.Server, ln net.Listener, timeout time.Duration) error {

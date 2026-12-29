@@ -35,6 +35,7 @@ func TestFailure(t *testing.T) {
 		{call.Unauthenticated, 401, "unauthenticated"},
 		{fmt.Errorf("secret: %w", call.PermissionDenied), 403, "permission_denied"},
 		{call.ToolNotFound, 404, "tool_not_found"},
+		{call.RequestTooLarge, 413, "request_too_large"},
 		{call.UnsupportedMediaType, 415, "unsupported_media_type"},
 		{call.InvalidArguments, 422, "invalid_arguments"},
 		{call.InternalError, 500, "internal_error"},

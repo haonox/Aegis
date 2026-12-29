@@ -2,13 +2,16 @@
 
 CONFIG ?= configs/aegis.yaml
 
-.PHONY: build run check-config fmt fmt-check vet test race bench check
+.PHONY: build run demo check-config fmt fmt-check vet test race bench check
 
 build:
 	go build -trimpath -o bin/aegis ./cmd/aegis
 
 run: build
 	./bin/aegis -config "$(CONFIG)"
+
+demo:
+	go test -count=1 -v -run '^(TestToolRoute|TestUpstreamFailures|TestClientCancellation)$$' ./internal/server
 
 check-config: build
 	./bin/aegis -config "$(CONFIG)" -check-config

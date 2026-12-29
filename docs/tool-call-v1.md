@@ -1,10 +1,10 @@
 # 工具调用协议 v1
 
-本文定义 v0.1.0 的首个 HTTP/JSON 契约。当前代码提供协议编解码和核心类型，尚未注册调用路由。URL 中的 v1 表示协议版本，独立于网关发布版本。
+本文定义 v0.1.0 的首个 HTTP/JSON 契约。当前网关已启用调用路由。URL 中的 v1 表示协议版本，独立于网关发布版本。
 
 ## 调用
 
-一次请求只调用一个工具。客户端使用 `POST /v1/tools/call`，正文为 UTF-8 JSON 对象。[认证适配器](auth.md)从唯一的 `Authorization: Bearer <token>` 头验证调用方，为每次尝试生成独立的 `request_id`。认证失败直接返回 401，不解析正文。
+一次请求只调用一个工具。客户端使用 `POST /v1/tools/call`，正文为 UTF-8 JSON 对象。请求必须携带唯一的 `Content-Type: application/json`，允许声明 UTF-8 字符集，暂不接受 `Content-Encoding`。[认证适配器](auth.md)从唯一的 `Authorization: Bearer <token>` 头验证调用方，为每次尝试生成独立的 `request_id`。认证失败直接返回 401，不解析正文。
 
 ```json
 {
@@ -38,7 +38,8 @@
 | 401 | `unauthenticated` | 凭据缺失或无效 |
 | 403 | `permission_denied` | 策略拒绝，含未命中允许规则 |
 | 404 | `tool_not_found` | 身份验证通过后，未找到注册工具 |
-| 415 | `unsupported_media_type` | 媒体类型不是 application/json |
+| 413 | `request_too_large` | 请求体超过 server.max_request_bytes |
+| 415 | `unsupported_media_type` | 请求媒体类型或编码不受支持 |
 | 422 | `invalid_arguments` | 参数不符合注册工具的定义 |
 | 500 | `internal_error` | 策略求值失败、内部错误或未知错误码 |
 | 502 | `upstream_error` | 上游调用失败 |
@@ -51,4 +52,4 @@
 3. 策略和执行器共享经校验的参数，禁止重新解析客户端原文。默认决策拒绝。示例规则仅当主体为 `support`、工具为 `ticket.read` 且 `project` 为 `alpha` 时允许。策略求值出错时禁止执行。
 4. 授权决定与执行结果分开记录。内部审计应包含请求 ID、主体、工具、策略版本、决定及原因、执行结果和耗时。初始阶段无法确定的字段留空，原始参数和返回正文不进审计。
 
-[工单验收矩阵](development-plan.md)覆盖完整调用链。当前已通过测试处理器验证身份认证、协议、领域约束、[注册表解析](registry.md)和[策略授权](policy.md)，后续接入时还须按矩阵检查真实的上游调用次数。
+[工单验收矩阵](development-plan.md)覆盖完整调用链。运行 `make demo` 可通过本地 HTTP 连接验证身份认证、协议、[注册表解析](registry.md)、[策略授权](policy.md)和[上游执行](executor.md)，并检查实际调用次数。
