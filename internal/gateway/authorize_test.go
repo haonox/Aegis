@@ -1,7 +1,6 @@
 package gateway_test
 
 import (
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -43,53 +42,49 @@ func TestTicketAuthorization(t *testing.T) {
 					t.Fatal("untrusted execution target or principal")
 				}
 			}
-			var decision call.Decision
-			h := v1.RequireAuth(cfg.Auth, func(w http.ResponseWriter, r *http.Request, id string, p call.Principal) {
-				body, err := io.ReadAll(r.Body)
-				if err != nil {
-					t.Fatal(err)
-				}
-				input, err := v1.DecodeRequest(body)
-				if err != nil {
-					t.Fatal(err)
-				}
-				res, d, err := g.Authorize(id, p, input)
-				decision = d
-				if err != nil {
-					if res.Resolved().Target() != "" || d.Allowed {
-						t.Fatal("failure exposed an executable call")
-					}
-					resp, err := v1.EncodeFailure(id, err)
-					if err != nil {
-						t.Fatal(err)
-					}
-					w.WriteHeader(resp.Status)
-					w.Write(resp.Body)
-					return
-				}
-				execute(res.Resolved())
-				w.WriteHeader(http.StatusOK)
-			})
 			req := httptest.NewRequest(v1.Method, v1.Path, strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", v1.MediaType)
 			req.Header.Set("X-Principal", "admin")
 			if tc.status != 401 {
 				req.Header.Set("Authorization", "Bearer "+token)
 			}
-			w := httptest.NewRecorder()
-			h.ServeHTTP(w, req)
+			var decision call.Decision
+			status := http.StatusOK
+			var body string
+			const id = "gateway-id"
+			_, principal, err := v1.Authenticate(cfg.Auth, req)
+			if err == nil {
+				input, decodeErr := v1.DecodeRequest([]byte(tc.body))
+				if decodeErr != nil {
+					t.Fatal(decodeErr)
+				}
+				var granted gateway.Authorized
+				granted, decision, err = g.Authorize(id, principal, input)
+				if err == nil {
+					execute(granted.Resolved())
+				} else if granted.Resolved().Target() != "" || decision.Allowed {
+					t.Fatal("failure exposed an executable call")
+				}
+			}
+			if err != nil {
+				response, encodeErr := v1.EncodeFailure(id, err)
+				if encodeErr != nil {
+					t.Fatal(encodeErr)
+				}
+				status, body = response.Status, string(response.Body)
+			}
 			wantCalls := 0
 			if tc.status == 200 {
 				wantCalls = 1
 			}
-			if w.Code != tc.status || calls != wantCalls || decision.Reason != tc.reason || decision.RuleID != tc.rule {
-				t.Fatalf("status=%d calls=%d decision=%+v", w.Code, calls, decision)
+			if status != tc.status || calls != wantCalls || decision.Reason != tc.reason || decision.RuleID != tc.rule {
+				t.Fatalf("status=%d calls=%d decision=%+v", status, calls, decision)
 			}
 			if tc.reason != "" && decision.PolicyVersion != "tickets-v1" {
 				t.Fatal("missing policy version")
 			}
 			for _, private := range []string{"support-read-alpha", "support-no-delete", "tickets-v1", "alpha", "beta", "default_deny", "explicit_deny", token} {
-				if strings.Contains(w.Body.String(), private) {
+				if strings.Contains(body, private) {
 					t.Fatal("response exposed internal policy or credentials")
 				}
 			}

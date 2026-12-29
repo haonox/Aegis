@@ -16,7 +16,7 @@ auth:
 
 ```sh
 AEGIS_SUPPORT_TOKEN="$(openssl rand -hex 32)" make check-config CONFIG=configs/auth.yaml
-go test -v -run 'TestRejectBeforeReadingBody|TestVerifiedTicketCall' ./internal/protocol/v1
+go test -v -run 'TestRejectBeforeReadingBody|TestVerifiedTicketCall' ./internal/protocol/v1 ./internal/server
 ```
 
 - 不配置主体时允许服务启动，认证器拒绝所有令牌。
@@ -28,8 +28,8 @@ go test -v -run 'TestRejectBeforeReadingBody|TestVerifiedTicketCall' ./internal/
 
 客户端只使用 `Authorization: Bearer <token>`。按 [RFC 9110 §11.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-11.1)，认证方案名称不区分大小写。适配器不从 Cookie、查询参数或请求体提取凭据。传输真实令牌时须使用 TLS，参见 [RFC 6750 §5.3](https://www.rfc-editor.org/rfc/rfc6750.html#section-5.3)。
 
-1. `v1.RequireAuth` 为每次尝试生成独立请求 ID。缺失、重复、格式有误或无法匹配的凭据统一返回 HTTP 401、`WWW-Authenticate: Bearer realm="aegis"` 和协议错误 `unauthenticated`。失败时不读取正文或查询工具。
-2. 成功后，适配器从传给后续处理器的请求副本移除 `Authorization` 头。处理器必须使用适配器提供的请求 ID 和主体调用 `call.Bind`，不能信任客户端声明的主体、角色或请求 ID。
+1. 工具调用处理器先生成独立请求 ID 并开始[审计](audit.md)，再调用 `v1.Authenticate`。缺失、重复、格式有误或无法匹配的凭据统一返回 HTTP 401、`WWW-Authenticate: Bearer realm="aegis"` 和协议错误 `unauthenticated`。失败时不读取正文或查询工具。
+2. 成功后，适配器从传给后续处理器的请求副本移除 `Authorization` 头。处理器必须使用网关生成的请求 ID 和适配器验证的主体调用 `call.Bind`，不能信任客户端声明的主体、角色或请求 ID。
 3. [授权入口](policy.md)将主体绑定、工具解析和策略求值串联起来。上游请求须独立构造，不转发客户端凭据。
 
 ## 轮换和限制

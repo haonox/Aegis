@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/haonox/Aegis/internal/audit"
 	"github.com/haonox/Aegis/internal/config"
 	"github.com/haonox/Aegis/internal/executor"
 )
@@ -23,7 +24,7 @@ func defaultHandler(t testing.TB) http.Handler {
 	}
 	exec := executor.New(cfg)
 	t.Cleanup(exec.CloseIdleConnections)
-	return routes(cfg, exec)
+	return routes(cfg, exec, audit.New(io.Discard, slog.New(slog.DiscardHandler)))
 }
 
 func TestRoutes(t *testing.T) {
@@ -71,7 +72,7 @@ func TestListenerFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := Run(t.Context(), ln, cfg, slog.New(slog.DiscardHandler)); !errors.Is(err, net.ErrClosed) {
+	if err := Run(t.Context(), ln, cfg, slog.New(slog.DiscardHandler), io.Discard); !errors.Is(err, net.ErrClosed) {
 		t.Fatalf("expected listener failure, got %v", err)
 	}
 }

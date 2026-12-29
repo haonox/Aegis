@@ -4,7 +4,7 @@
 
 ## 调用
 
-一次请求只调用一个工具。客户端使用 `POST /v1/tools/call`，正文为 UTF-8 JSON 对象。请求必须携带唯一的 `Content-Type: application/json`，允许声明 UTF-8 字符集，暂不接受 `Content-Encoding`。[认证适配器](auth.md)从唯一的 `Authorization: Bearer <token>` 头验证调用方，为每次尝试生成独立的 `request_id`。认证失败直接返回 401，不解析正文。
+一次请求只调用一个工具。客户端使用 `POST /v1/tools/call`，正文为 UTF-8 JSON 对象。请求必须携带唯一的 `Content-Type: application/json`，允许声明 UTF-8 字符集，暂不接受 `Content-Encoding`。网关先为每次尝试生成独立的 `request_id`，再由[认证适配器](auth.md)从唯一的 `Authorization: Bearer <token>` 头验证调用方。认证失败直接返回 401，不解析正文。
 
 ```json
 {
@@ -50,6 +50,6 @@
 1. 协议适配器只解析出 `call.Input`。接入层将其与已认证的 `Principal` 和网关请求 ID 绑定成 `call.Call`。无效凭据仍应产生可关联的失败记录。
 2. 注册表用工具名精确查找定义。首轮工单场景下，`ticket.read` 和 `ticket.delete` 均只接受两个非空字符串 `project`、`ticket_id`。上游目标和凭据由服务端控制。
 3. 策略和执行器共享经校验的参数，禁止重新解析客户端原文。默认决策拒绝。示例规则仅当主体为 `support`、工具为 `ticket.read` 且 `project` 为 `alpha` 时允许。策略求值出错时禁止执行。
-4. 授权决定与执行结果分开记录。内部审计应包含请求 ID、主体、工具、策略版本、决定及原因、执行结果和耗时。初始阶段无法确定的字段留空，原始参数和返回正文不进审计。
+4. 授权决定与执行结果分开记录。[内部审计](audit.md)包含请求 ID、主体、工具、策略版本、决定及原因、执行结果和耗时。初始阶段无法确定的字段留空，原始参数和返回正文不进审计。
 
 [工单验收矩阵](development-plan.md)覆盖完整调用链。运行 `make demo` 可通过本地 HTTP 连接验证身份认证、协议、[注册表解析](registry.md)、[策略授权](policy.md)和[上游执行](executor.md)，并检查实际调用次数。

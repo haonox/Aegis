@@ -56,10 +56,15 @@ server:
 // Use real TCP connections on both sides of the production server.
 func startGateway(t testing.TB, cfg config.Config) string {
 	t.Helper()
+	return startGatewayWithAudit(t, cfg, io.Discard)
+}
+
+func startGatewayWithAudit(t testing.TB, cfg config.Config, out io.Writer) string {
+	t.Helper()
 	ln := listen(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
-	go func() { done <- Run(ctx, ln, cfg, slog.New(slog.DiscardHandler)) }()
+	go func() { done <- Run(ctx, ln, cfg, slog.New(slog.DiscardHandler), out) }()
 	t.Cleanup(func() {
 		cancel()
 		if err := <-done; err != nil {
@@ -88,10 +93,11 @@ func TestToolRoute(t *testing.T) {
 	}))
 	t.Cleanup(up.Close)
 	cfg := toolConfig(t, up.URL)
-	url := startGateway(t, cfg)
+	stream := newAuditStream(t)
+	url := startGatewayWithAudit(t, cfg, stream)
 	foreign := toolConfig(t, up.URL)
 	foreign.Policy = cfg.Policy
-	staleURL := startGateway(t, foreign)
+	staleURL := startGatewayWithAudit(t, foreign, stream)
 	for _, tc := range []struct {
 		name, body, media string
 		status            int
@@ -162,6 +168,7 @@ func TestToolRoute(t *testing.T) {
 			} else if calls.Load() != before || out.Result != nil {
 				t.Fatal("rejected call reached upstream or returned a result")
 			}
+			checkAudit(t, stream.next(t), tc.name, resp.StatusCode, out.ID, out.Error.Code)
 			t.Logf("HTTP %d | upstream calls = %d", resp.StatusCode, calls.Load()-before)
 		})
 	}
@@ -196,7 +203,8 @@ func TestUpstreamFailures(t *testing.T) {
 				}
 			}))
 			t.Cleanup(up.Close)
-			url := startGateway(t, toolConfig(t, up.URL))
+			stream := newAuditStream(t)
+			url := startGatewayWithAudit(t, toolConfig(t, up.URL), stream)
 			req, err := http.NewRequest("POST", url, strings.NewReader(readBody))
 			if err != nil {
 				t.Fatal(err)
@@ -218,7 +226,16 @@ func TestUpstreamFailures(t *testing.T) {
 					t.Error("leaked upstream details")
 				}
 			}
-			t.Logf("HTTP %d | upstream calls = %d", resp.StatusCode, calls.Load())
+			e := stream.next(t)
+			execution := "failed"
+			if tc.status == 504 {
+				execution = "timed_out"
+			}
+			if e.HTTPStatus != tc.status || e.ErrorCode != tc.code || !strings.Contains(string(raw), e.RequestID) ||
+				e.Decision != "allow" || e.RuleID != "support-read-alpha" || e.Execution != execution {
+				t.Fatalf("upstream error lost its policy or execution outcome: %+v", e)
+			}
+			t.Logf("HTTP %d | upstream calls = %d | audit execution = %s", resp.StatusCode, calls.Load(), e.Execution)
 		})
 	}
 }
@@ -237,7 +254,8 @@ func TestClientCancellation(t *testing.T) {
 	t.Cleanup(up.Close)
 	cfg := toolConfig(t, up.URL)
 	cfg.Executor.Timeout = 10 * time.Second
-	url := startGateway(t, cfg)
+	stream := newAuditStream(t)
+	url := startGatewayWithAudit(t, cfg, stream)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, "POST", url, strings.NewReader(readBody))
@@ -268,6 +286,11 @@ func TestClientCancellation(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("disconnect did not cancel upstream")
 	}
+	e := stream.next(t)
+	if e.Execution != "canceled" || e.HTTPStatus != 0 || e.ErrorCode != "client_canceled" || e.Decision != "allow" {
+		t.Fatalf("unexpected cancellation event: %+v", e)
+	}
+	t.Logf("client disconnected | audit decision=%s execution=%s", e.Decision, e.Execution)
 }
 
 // BenchmarkToolCall includes the caller and both loopback HTTP connections.

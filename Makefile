@@ -5,10 +5,10 @@ CONFIG ?= configs/aegis.yaml
 .PHONY: build run demo check-config fmt fmt-check vet test race bench check
 
 build:
-	go build -trimpath -o bin/aegis ./cmd/aegis
+	@go build -trimpath -o bin/aegis ./cmd/aegis
 
 run: build
-	./bin/aegis -config "$(CONFIG)"
+	@./bin/aegis -config "$(CONFIG)"
 
 demo:
 	go test -count=1 -v -run '^(TestToolRoute|TestUpstreamFailures|TestClientCancellation)$$' ./internal/server

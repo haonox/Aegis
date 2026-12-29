@@ -11,8 +11,9 @@ import (
 
 // Response is ready for the HTTP adapter to send as application/json.
 type Response struct {
-	Status int
-	Body   []byte
+	Status    int
+	ErrorCode call.Code
+	Body      []byte
 }
 
 func EncodeSuccess(result call.Result) (Response, error) {
@@ -50,21 +51,24 @@ var failures = map[call.Code]struct {
 	call.UpstreamTimeout:      {http.StatusGatewayTimeout, "upstream timeout"},
 }
 
+func errorCode(cause error) call.Code {
+	var code call.Code
+	if errors.As(cause, &code) {
+		if _, ok := failures[code]; ok {
+			return code
+		}
+	}
+	return call.InternalError
+}
+
 // EncodeFailure exposes only known codes and static messages. Wrapped errors
 // may include private details that must never reach the caller.
 func EncodeFailure(requestID string, cause error) (Response, error) {
 	if strings.TrimSpace(requestID) == "" {
 		return Response{}, call.InternalError
 	}
-	var code call.Code
-	if !errors.As(cause, &code) {
-		code = call.InternalError
-	}
-	spec, ok := failures[code]
-	if !ok {
-		code = call.InternalError
-		spec = failures[code]
-	}
+	code := errorCode(cause)
+	spec := failures[code]
 	body, err := json.Marshal(struct {
 		RequestID string      `json:"request_id"`
 		Error     publicError `json:"error"`
@@ -72,5 +76,5 @@ func EncodeFailure(requestID string, cause error) (Response, error) {
 	if err != nil {
 		return Response{}, call.InternalError
 	}
-	return Response{Status: spec.status, Body: body}, nil
+	return Response{Status: spec.status, ErrorCode: code, Body: body}, nil
 }

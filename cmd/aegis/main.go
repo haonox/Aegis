@@ -19,6 +19,8 @@ import (
 const version = "v0.0.1"
 
 func main() {
+	// Treat a closed audit pipe as a write error so the logger can report it.
+	signal.Ignore(syscall.SIGPIPE)
 	os.Exit(execute(os.Args[1:], os.Stdout, os.Stderr))
 }
 
@@ -56,7 +58,7 @@ func execute(args []string, stdout, stderr io.Writer) int {
 	logger := newLogger(stderr, cfg.Log)
 	logger.Info("gateway configuration loaded", "tools", cfg.Registry.Len(),
 		"principals", cfg.Auth.Len(), "policy_version", cfg.Policy.Version())
-	if err := run(cfg, logger); err != nil {
+	if err := run(cfg, logger, stdout); err != nil {
 		logger.Error("server failed", "error", err)
 		return 1
 	}
@@ -73,7 +75,7 @@ func newLogger(out io.Writer, cfg config.Log) *slog.Logger {
 	return slog.New(handler).With("service", "aegis", "version", version)
 }
 
-func run(cfg config.Config, logger *slog.Logger) error {
+func run(cfg config.Config, logger *slog.Logger, auditOut io.Writer) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -81,5 +83,5 @@ func run(cfg config.Config, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	return server.Run(ctx, ln, cfg, logger)
+	return server.Run(ctx, ln, cfg, logger, auditOut)
 }
