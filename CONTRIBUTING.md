@@ -1,0 +1,32 @@
+# 贡献指南
+
+## 代码组织
+
+- `cmd/aegis` 解析命令行参数，初始化日志和监听器，处理进程信号。
+- `internal/config` 负责配置默认值、解析与校验。修改配置时同步更新示例和 README。
+- `internal/server` 管理 HTTP 路由、超时和停机流程。后续新增的权限决策应独立于具体协议，并能在不启动 HTTP 服务的情况下测试。
+
+优先使用标准库。新增依赖时说明用途，运行 `go mod tidy` 并一并提交依赖文件的变更。请勿提交凭据和真实工具调用数据。
+
+## 本地验证
+
+需要 Go 1.26+ 和 Make。Linux 下运行竞态检测还需要启用 CGO 并安装 C 编译器。
+
+| 命令 | 用途 |
+| --- | --- |
+| `make build` | 将可执行文件写到 `bin/aegis` |
+| `make fmt` | 格式化 Go 源码 |
+| `make test` | 执行单元测试和本地 HTTP 测试 |
+| `make race` | 运行竞态检测 |
+| `make bench` | 运行微基准并报告内存分配 |
+| `make check` | 检查格式、静态分析、测试、竞态、构建、配置、模块和版本输出 |
+
+提交前运行 `make check`。GitHub Actions 会在 push 和 pull request 时使用 Go 1.26 和 1.27 执行同一命令。
+
+## 变更和评审
+
+每个变更聚焦一个可复现的行为。提交信息采用 Conventional Commits，例如 `feat(config): validate shutdown timeout`。在 PR 中说明改动原因、外部行为变化和验证步骤。
+
+- 修复缺陷时补一个能复现问题的测试。配置和授权逻辑优先使用表驱动测试。
+- 涉及权限、协议或信任边界时，先更新[验收用例](docs/development-plan.md)。拒绝路径必须验证上游没有收到请求。
+- 调整调用链性能时，附上相同环境和负载下的前后结果。当前 `BenchmarkHealth` 包含测试响应记录器的开销，只测进程内健康检查，不能据此推算网关吞吐量。

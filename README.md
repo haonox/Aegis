@@ -1,0 +1,74 @@
+# Aegis
+
+Aegis 是一个用 Go 开发的高性能 Agent 工具调用治理网关。
+
+**Agent 可以自主决定调用什么工具，但不应该拥有不受约束的工具执行权限。**
+
+Aegis 的目标是根据调用方身份、工具定义和策略决定是否执行请求，并由网关持有访问上游工具所需的凭据。
+
+**v0.0.1 提供工程骨架。** 当前仅开放健康检查，支持 YAML 配置、结构化日志和优雅停机。认证、授权、工具转发和审计将在后续版本实现。请勿将此版本作为实际工具的权限控制层。
+
+## 本地运行
+
+准备 Go 1.26 或更高版本。在仓库根目录执行以下命令。
+
+```sh
+make run
+```
+
+在另一个终端检查服务。
+
+```sh
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+预期返回 HTTP 200 和以下 JSON。
+
+```json
+{"status":"ok"}
+```
+
+健康检查只反映 HTTP 服务能否响应。按 Ctrl+C 或发送 SIGTERM 后，服务停止接收新连接，默认等待进行中的请求最多 10 秒。
+
+如果没有 Make，可以直接运行 `go run ./cmd/aegis -config configs/aegis.yaml`。
+
+## 配置和命令行
+
+`make run` 读取[示例配置](configs/aegis.yaml)。直接运行 `./bin/aegis` 时使用相同的内置默认值。传入 `-config` 后，文件中的字段会覆盖默认值。配置仅在启动时读取。
+
+```sh
+make build
+./bin/aegis -version
+./bin/aegis -config configs/aegis.yaml -check-config
+./bin/aegis -help
+```
+
+`-check-config` 只校验配置，不占用端口。文件不存在、空文档、多个 YAML 文档、未知字段、重复字段和无效配置值都会导致校验失败。正常退出码为 `0`，配置或服务错误为 `1`，命令行用法错误为 `2`。
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `server.listen` | `127.0.0.1:8080` | 显式 IP 地址和端口，IPv6 示例为 `[::1]:8080` |
+| `server.read_header_timeout` | `5s` | 读取请求头的时限 |
+| `server.write_timeout` | `15s` | 写入响应的时限 |
+| `server.idle_timeout` | `60s` | 保持连接时等待下一个请求的时限 |
+| `server.shutdown_timeout` | `10s` | 停机时等待请求完成的时限 |
+| `log.level` | `info` | 最低日志级别，可选 `debug`、`info`、`warn`、`error` |
+| `log.format` | `json` | 可选 `json`、`text`，服务日志写入标准错误流 |
+
+超时值必须为正，且带时间单位，例如 `500ms` 或 `5s`。如需切换端口或日志格式，可将下面的内容保存到已被 Git 忽略的 `configs/aegis.local.yaml`。
+
+```yaml
+server:
+  listen: "127.0.0.1:9090"
+log:
+  format: text
+```
+
+```sh
+make check-config CONFIG=configs/aegis.local.yaml
+make run CONFIG=configs/aegis.local.yaml
+```
+
+## 参与开发
+
+用 `make check` 执行和 CI 一致的检查。详见[贡献指南](CONTRIBUTING.md)和[开发计划与验收标准](docs/development-plan.md)。

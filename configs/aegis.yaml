@@ -1,0 +1,10 @@
+server:
+  listen: "127.0.0.1:8080"
+  read_header_timeout: 5s
+  write_timeout: 15s
+  idle_timeout: 60s
+  shutdown_timeout: 10s
+
+log:
+  level: info
+  format: json
