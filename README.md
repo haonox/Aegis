@@ -8,11 +8,23 @@ Aegis 的目标是根据调用方身份、工具定义和策略决定是否执�
 
 **当前已开放健康检查和受控工具调用。** 默认配置不注册工具，也不信任任何主体。当前版本用于本地开发和验证。
 
-v0.1.0 的本地验证结果见[版本验收与性能基线](docs/v0.1.0-acceptance.md)。
+[下载 v0.1.0](https://github.com/haonox/Aegis/releases/tag/v0.1.0) · [更新日志](CHANGELOG.md) · [版本验收与性能基线](docs/v0.1.0-acceptance.md) · [Apache-2.0](LICENSE)
 
 [工具调用协议 v1](docs/tool-call-v1.md) 定义请求、响应与错误码。[身份认证模块](docs/auth.md) 将 Bearer 令牌映射到主体。[静态工具注册表](docs/registry.md) 按工具名查找固定目标并校验参数。[策略引擎](docs/policy.md) 根据主体、工具和参数决定是否授权。[HTTP 执行器](docs/executor.md)只向固定目标发送通过授权的参数。[审计模块](docs/audit.md)在每次调用结束时向标准输出写一行 JSON，记录授权决定和执行结果。运行日志写入标准错误流。
 
-## 本地运行
+## 从发布包启动
+
+下载与系统和架构对应的压缩包，用同一版本的 `SHA256SUMS` 校验后解压。在解压目录中执行以下命令。Windows 用户将 `./aegis` 替换为 `.\aegis.exe`。
+
+```sh
+./aegis -version
+./aegis -config configs/aegis.yaml -check-config
+./aegis -config configs/aegis.yaml
+```
+
+默认监听 `127.0.0.1:8080`。访问 `GET /healthz` 检查服务。要开放工具调用，请参阅[工单配置](configs/policy.yaml)与[上游契约](docs/executor.md)。
+
+## 从源码运行
 
 准备 Go 1.26 或更高版本。在仓库根目录运行本地工单演示，查看每种请求的 HTTP 状态、上游调用次数和审计结果。演示结束后网关和模拟服务会自动关闭。
 
@@ -92,3 +104,7 @@ make run CONFIG=configs/aegis.local.yaml
 ## 参与开发
 
 用 `make check` 运行基础检查，`make acceptance` 复现 CI 的版本验收。运行 `make baseline` 测量本机各阶段耗时、吞吐量和延迟分位数。详见[贡献指南](CONTRIBUTING.md)和[开发计划与验收标准](docs/development-plan.md)。
+
+## 许可证
+
+Aegis 采用 [Apache License 2.0](LICENSE)。二进制发行包中的第三方组件及其许可声明见 [NOTICE](NOTICE)。
