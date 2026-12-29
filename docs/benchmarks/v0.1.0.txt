@@ -1,0 +1,111 @@
+revision: 22f4fce-dirty
+go version go1.27.4 linux/amd64
+go test -p 1 -run='^$' -bench='^Benchmark(Authenticate|DecodeRequest|Resolve|Evaluate|TicketStages|Record)$' -benchtime=500ms -count=3 -benchmem ./internal/...
+goos: linux
+goarch: amd64
+pkg: github.com/haonox/Aegis/internal/audit
+cpu: AMD Ryzen 7 6800HS Creator Edition
+BenchmarkRecord-16    	  449905	      1146 ns/op	     705 B/op	       3 allocs/op
+BenchmarkRecord-16    	  538884	      1106 ns/op	     705 B/op	       3 allocs/op
+BenchmarkRecord-16    	  529522	      1096 ns/op	     705 B/op	       3 allocs/op
+PASS
+ok  	github.com/haonox/Aegis/internal/audit	1.699s
+goos: linux
+goarch: amd64
+pkg: github.com/haonox/Aegis/internal/auth
+cpu: AMD Ryzen 7 6800HS Creator Edition
+BenchmarkAuthenticate-16    	 6759570	        86.43 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAuthenticate-16    	 6896871	        86.46 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAuthenticate-16    	 6960021	        85.92 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/haonox/Aegis/internal/auth	1.785s
+PASS
+ok  	github.com/haonox/Aegis/internal/call	0.004s
+PASS
+ok  	github.com/haonox/Aegis/internal/config	0.004s
+PASS
+ok  	github.com/haonox/Aegis/internal/executor	0.005s
+PASS
+ok  	github.com/haonox/Aegis/internal/gateway	0.006s
+goos: linux
+goarch: amd64
+pkg: github.com/haonox/Aegis/internal/policy
+cpu: AMD Ryzen 7 6800HS Creator Edition
+BenchmarkEvaluate/one_rule/alpha-16         	12582037	        45.66 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/one_rule/alpha-16         	13207222	        45.60 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/one_rule/alpha-16         	13369059	        44.90 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/one_rule/beta-16          	14562170	        41.15 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/one_rule/beta-16          	14320920	        41.22 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/one_rule/beta-16          	14546437	        41.21 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_principals/alpha-16  	12461606	        48.36 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_principals/alpha-16  	12015724	        48.38 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_principals/alpha-16  	12023652	        48.45 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_principals/beta-16   	13784604	        43.89 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_principals/beta-16   	13586368	        44.47 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_principals/beta-16   	13423878	        44.04 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_same_pair/alpha-16   	   47683	     12470 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_same_pair/alpha-16   	   47390	     12690 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_same_pair/alpha-16   	   48242	     12468 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_same_pair/beta-16    	   48928	     12247 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_same_pair/beta-16    	   48019	     12506 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEvaluate/1000_same_pair/beta-16    	   47827	     12649 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/haonox/Aegis/internal/policy	10.753s
+goos: linux
+goarch: amd64
+pkg: github.com/haonox/Aegis/internal/protocol/v1
+cpu: AMD Ryzen 7 6800HS Creator Edition
+BenchmarkDecodeRequest-16    	  317653	      1714 ns/op	    1537 B/op	      29 allocs/op
+BenchmarkDecodeRequest-16    	  384110	      1737 ns/op	    1537 B/op	      29 allocs/op
+BenchmarkDecodeRequest-16    	  352470	      1755 ns/op	    1537 B/op	      29 allocs/op
+PASS
+ok  	github.com/haonox/Aegis/internal/protocol/v1	1.837s
+goos: linux
+goarch: amd64
+pkg: github.com/haonox/Aegis/internal/registry
+cpu: AMD Ryzen 7 6800HS Creator Edition
+BenchmarkResolve-16    	 1396417	       431.3 ns/op	     336 B/op	       2 allocs/op
+BenchmarkResolve-16    	 1408587	       425.4 ns/op	     336 B/op	       2 allocs/op
+BenchmarkResolve-16    	 1373475	       432.6 ns/op	     336 B/op	       2 allocs/op
+PASS
+ok  	github.com/haonox/Aegis/internal/registry	1.803s
+goos: linux
+goarch: amd64
+pkg: github.com/haonox/Aegis/internal/server
+cpu: AMD Ryzen 7 6800HS Creator Edition
+BenchmarkTicketStages/bind-16         	 3128934	       190.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTicketStages/bind-16         	 3180830	       193.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTicketStages/bind-16         	 3192592	       192.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTicketStages/execute-16      	    7602	     71337 ns/op	    9166 B/op	     106 allocs/op
+BenchmarkTicketStages/execute-16      	    8179	     71885 ns/op	    9162 B/op	     106 allocs/op
+BenchmarkTicketStages/execute-16      	    8366	     71529 ns/op	    9141 B/op	     106 allocs/op
+BenchmarkTicketStages/encode-16       	 1000000	       564.0 ns/op	     176 B/op	       5 allocs/op
+BenchmarkTicketStages/encode-16       	  963505	       560.5 ns/op	     176 B/op	       5 allocs/op
+BenchmarkTicketStages/encode-16       	 1075774	       557.8 ns/op	     176 B/op	       5 allocs/op
+PASS
+ok  	github.com/haonox/Aegis/internal/server	5.272s
+go test -run='^$' -bench='^BenchmarkBaseline$' -benchtime=10000x -count=3 -benchmem ./internal/server
+goos: linux
+goarch: amd64
+pkg: github.com/haonox/Aegis/internal/server
+cpu: AMD Ryzen 7 6800HS Creator Edition
+BenchmarkBaseline/direct/c1-16         	   10000	     70091 ns/op	         0 audit/op	        38.00 body-B	         0 error-pct	        60.27 p50-us	       113.6 p95-us	       172.5 p99-us	     14267 req/s	         1.000 upstream/op	    9901 B/op	     101 allocs/op
+BenchmarkBaseline/direct/c1-16         	   10000	     71161 ns/op	         0 audit/op	        38.00 body-B	         0 error-pct	        60.78 p50-us	       115.4 p95-us	       175.9 p99-us	     14053 req/s	         1.000 upstream/op	    9830 B/op	     101 allocs/op
+BenchmarkBaseline/direct/c1-16         	   10000	     69727 ns/op	         0 audit/op	        38.00 body-B	         0 error-pct	        60.11 p50-us	       113.3 p95-us	       178.3 p99-us	     14342 req/s	         1.000 upstream/op	    9901 B/op	     101 allocs/op
+BenchmarkBaseline/allow/c1-16          	   10000	    171831 ns/op	         1.000 audit/op	        73.00 body-B	         0 error-pct	       150.6 p50-us	       274.5 p95-us	       494.8 p99-us	      5820 req/s	         1.000 upstream/op	   24526 B/op	     256 allocs/op
+BenchmarkBaseline/allow/c1-16          	   10000	    171603 ns/op	         1.000 audit/op	        73.00 body-B	         0 error-pct	       149.5 p50-us	       278.9 p95-us	       485.1 p99-us	      5827 req/s	         1.000 upstream/op	   24636 B/op	     256 allocs/op
+BenchmarkBaseline/allow/c1-16          	   10000	    174435 ns/op	         1.000 audit/op	        73.00 body-B	         0 error-pct	       151.6 p50-us	       277.2 p95-us	       510.0 p99-us	      5733 req/s	         1.000 upstream/op	   24713 B/op	     257 allocs/op
+BenchmarkBaseline/deny/c1-16           	   10000	     92492 ns/op	         1.000 audit/op	        72.00 body-B	         0 error-pct	        78.61 p50-us	       160.9 p95-us	       302.9 p99-us	     10812 req/s	         0 upstream/op	   14427 B/op	     145 allocs/op
+BenchmarkBaseline/deny/c1-16           	   10000	     91461 ns/op	         1.000 audit/op	        72.00 body-B	         0 error-pct	        77.61 p50-us	       157.4 p95-us	       282.3 p99-us	     10934 req/s	         0 upstream/op	   14366 B/op	     145 allocs/op
+BenchmarkBaseline/deny/c1-16           	   10000	     93024 ns/op	         1.000 audit/op	        72.00 body-B	         0 error-pct	        79.41 p50-us	       157.7 p95-us	       291.6 p99-us	     10750 req/s	         0 upstream/op	   14387 B/op	     145 allocs/op
+BenchmarkBaseline/direct/c16-16        	   10000	     19589 ns/op	         0 audit/op	        38.00 body-B	         0 error-pct	       269.3 p50-us	       686.1 p95-us	       970.0 p99-us	     51050 req/s	         1.000 upstream/op	   18000 B/op	     103 allocs/op
+BenchmarkBaseline/direct/c16-16        	   10000	     14097 ns/op	         0 audit/op	        38.00 body-B	         0 error-pct	       130.9 p50-us	       607.4 p95-us	       854.0 p99-us	     70935 req/s	         1.000 upstream/op	   11947 B/op	     101 allocs/op
+BenchmarkBaseline/direct/c16-16        	   10000	     16210 ns/op	         0 audit/op	        38.00 body-B	         0 error-pct	       222.3 p50-us	       623.7 p95-us	       832.0 p99-us	     61689 req/s	         1.000 upstream/op	   13768 B/op	     101 allocs/op
+BenchmarkBaseline/allow/c16-16         	   10000	     40851 ns/op	         1.000 audit/op	        73.00 body-B	         0 error-pct	       660.5 p50-us	      1160 p95-us	      1438 p99-us	     24479 req/s	         1.000 upstream/op	   36070 B/op	     263 allocs/op
+BenchmarkBaseline/allow/c16-16         	   10000	     37079 ns/op	         1.000 audit/op	        73.00 body-B	         0 error-pct	       597.8 p50-us	      1083 p95-us	      1402 p99-us	     26969 req/s	         1.000 upstream/op	   32602 B/op	     261 allocs/op
+BenchmarkBaseline/allow/c16-16         	   10000	     39599 ns/op	         1.000 audit/op	        73.00 body-B	         0 error-pct	       644.5 p50-us	      1083 p95-us	      1407 p99-us	     25253 req/s	         1.000 upstream/op	   34863 B/op	     263 allocs/op
+BenchmarkBaseline/deny/c16-16          	   10000	     26120 ns/op	         1.000 audit/op	        72.00 body-B	         0 error-pct	       343.8 p50-us	       934.1 p95-us	      1175 p99-us	     38284 req/s	         0 upstream/op	   24643 B/op	     150 allocs/op
+BenchmarkBaseline/deny/c16-16          	   10000	     27456 ns/op	         1.000 audit/op	        72.00 body-B	         0 error-pct	       355.5 p50-us	       991.1 p95-us	      1301 p99-us	     36422 req/s	         0 upstream/op	   25100 B/op	     151 allocs/op
+BenchmarkBaseline/deny/c16-16          	   10000	     26083 ns/op	         1.000 audit/op	        72.00 body-B	         0 error-pct	       343.3 p50-us	       914.6 p95-us	      1197 p99-us	     38339 req/s	         0 upstream/op	   24239 B/op	     150 allocs/op
+PASS
+ok  	github.com/haonox/Aegis/internal/server	12.992s

@@ -27,10 +27,12 @@
 | `make fmt` | 格式化 Go 源码 |
 | `make test` | 执行单元测试和本地 HTTP 测试 |
 | `make race` | 运行竞态检测 |
-| `make bench` | 运行微基准并报告内存分配 |
+| `make bench` | 运行全部 Go 基准并报告内存分配 |
+| `make baseline` | 运行[版本基线](docs/v0.1.0-acceptance.md)的阶段基准及三条 HTTP 路径的并发对照 |
+| `make acceptance` | 执行基础检查、工单演示、版本与配置验证、并发调用和审计核对 |
 | `make check` | 检查格式、静态分析、测试、竞态、构建、配置、模块和版本输出 |
 
-提交前运行 `make check`。GitHub Actions 会在 push 和 pull request 时使用 Go 1.26 和 1.27 执行同一命令。
+提交前运行 `make check`。GitHub Actions 在 push 和 pull request 时使用 Go 1.26 和 1.27 执行 `make acceptance`。CI 中带竞态检测的短跑只检查正确性，性能对比请单独运行 `make baseline`。
 
 ## 变更和评审
 

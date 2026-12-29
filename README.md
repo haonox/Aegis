@@ -8,7 +8,9 @@ Aegis 的目标是根据调用方身份、工具定义和策略决定是否执�
 
 **当前已开放健康检查和受控工具调用。** 默认配置不注册工具，也不信任任何主体。当前版本用于本地开发和验证。
 
-v0.1.0 正在开发中。[工具调用协议 v1](docs/tool-call-v1.md) 定义请求、响应与错误码。[身份认证模块](docs/auth.md) 将 Bearer 令牌映射到主体。[静态工具注册表](docs/registry.md) 按工具名查找固定目标并校验参数。[策略引擎](docs/policy.md) 根据主体、工具和参数决定是否授权。[HTTP 执行器](docs/executor.md)只向固定目标发送通过授权的参数。[审计模块](docs/audit.md)在每次调用结束时向标准输出写一行 JSON，记录授权决定和执行结果。运行日志写入标准错误流。
+v0.1.0 的本地验证结果见[版本验收与性能基线](docs/v0.1.0-acceptance.md)。
+
+[工具调用协议 v1](docs/tool-call-v1.md) 定义请求、响应与错误码。[身份认证模块](docs/auth.md) 将 Bearer 令牌映射到主体。[静态工具注册表](docs/registry.md) 按工具名查找固定目标并校验参数。[策略引擎](docs/policy.md) 根据主体、工具和参数决定是否授权。[HTTP 执行器](docs/executor.md)只向固定目标发送通过授权的参数。[审计模块](docs/audit.md)在每次调用结束时向标准输出写一行 JSON，记录授权决定和执行结果。运行日志写入标准错误流。
 
 ## 本地运行
 
@@ -89,4 +91,4 @@ make run CONFIG=configs/aegis.local.yaml
 
 ## 参与开发
 
-用 `make check` 执行和 CI 一致的检查。详见[贡献指南](CONTRIBUTING.md)和[开发计划与验收标准](docs/development-plan.md)。
+用 `make check` 运行基础检查，`make acceptance` 复现 CI 的版本验收。运行 `make baseline` 测量本机各阶段耗时、吞吐量和延迟分位数。详见[贡献指南](CONTRIBUTING.md)和[开发计划与验收标准](docs/development-plan.md)。

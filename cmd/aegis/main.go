@@ -16,7 +16,7 @@ import (
 	"github.com/haonox/Aegis/internal/server"
 )
 
-const version = "v0.0.1"
+const version = "v0.1.0"
 
 func main() {
 	// Treat a closed audit pipe as a write error so the logger can report it.

@@ -1,6 +1,6 @@
 # Aegis 开发计划
 
-v0.0.1 已完成工程初始化。v0.1.0 已定义[工具调用协议 v1](tool-call-v1.md)与核心领域模型，完成[静态工具注册表](registry.md)、[身份认证](auth.md)、[策略引擎](policy.md)、[HTTP 执行器](executor.md)和[调用审计](audit.md)。下文的工单场景和部署方式用于首轮验证。
+v0.0.1 已完成工程初始化。v0.1.0 已定义[工具调用协议 v1](tool-call-v1.md)与核心领域模型，完成[静态工具注册表](registry.md)、[身份认证](auth.md)、[策略引擎](policy.md)、[HTTP 执行器](executor.md)和[调用审计](audit.md)。本地 M1 验收矩阵、复现命令、测量结果和试点限制见[版本验收与性能基线](v0.1.0-acceptance.md)。
 
 ## 先验证一次真实的权限决策
 
