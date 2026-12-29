@@ -11,11 +11,14 @@ import (
 	"time"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/haonox/Aegis/internal/registry"
 )
 
 type Config struct {
-	Server Server `yaml:"server"`
-	Log    Log    `yaml:"log"`
+	Server   Server            `yaml:"server"`
+	Log      Log               `yaml:"log"`
+	Registry registry.Registry `yaml:"-"`
 }
 
 type Server struct {
@@ -64,8 +67,11 @@ func Load(path string) (Config, error) {
 }
 
 func decode(r io.Reader) (Config, error) {
-	cfg := defaults()
-	target := &cfg
+	// Keep the mutable YAML definitions out of the runtime configuration.
+	target := &struct {
+		Config `yaml:",inline"`
+		Tools  []*registry.Definition `yaml:"tools"`
+	}{Config: defaults()}
 	dec := yaml.NewDecoder(r)
 	dec.KnownFields(true)
 	err := dec.Decode(&target)
@@ -81,10 +87,22 @@ func decode(r io.Reader) (Config, error) {
 		}
 		return Config{}, errors.New("expected a single YAML document")
 	}
-	if err := cfg.validate(); err != nil {
+	if err := target.Config.validate(); err != nil {
 		return Config{}, err
 	}
-	return cfg, nil
+	// A slice of values would let the decoder silently skip null entries.
+	definitions := make([]registry.Definition, len(target.Tools))
+	for i, def := range target.Tools {
+		if def == nil {
+			return Config{}, fmt.Errorf("tools[%d]: expected a tool definition", i)
+		}
+		definitions[i] = *def
+	}
+	target.Registry, err = registry.New(definitions)
+	if err != nil {
+		return Config{}, err
+	}
+	return target.Config, nil
 }
 
 func (c Config) validate() error {

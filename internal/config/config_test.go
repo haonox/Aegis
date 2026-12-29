@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +23,7 @@ func TestExampleMatchesDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("example = %+v, defaults = %+v", got, want)
 	}
 }
@@ -50,7 +51,7 @@ log:
 	want.Server.Listen = "[::1]:9090"
 	want.Server.WriteTimeout = 800 * time.Millisecond
 	want.Log = Log{Level: slog.LevelWarn, Format: "text"}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Fatalf("got %+v, want %+v", cfg, want)
 	}
 }
@@ -66,6 +67,11 @@ func TestInvalidConfig(t *testing.T) {
 		"server: {idle_timeout: 0s}", "server: {shutdown_timeout: 0s}",
 		"server: {shutdown_timeout: 10}",
 		"log: {level: invalid}", "log: {level: info+1}", "log: {format: xml}",
+		"tools: [null]", "tools: [{name: read}]",
+		"tools: [{name: read, target: https://example.com, enabled: true}]",
+		"tools: [{name: read, target: https://example.com, parameters: {id: {type: string, typo: true}}}]",
+		"tools: [{name: read, target: https://example.com, parameters: {id: {type: object}}}]",
+		"tools: [{name: read, target: https://example.com}, {name: read, target: https://other.example.com}]",
 	} {
 		t.Run(input, func(t *testing.T) {
 			if _, err := decode(strings.NewReader(input)); err == nil {

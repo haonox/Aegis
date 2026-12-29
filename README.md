@@ -8,7 +8,7 @@ Aegis 的目标是根据调用方身份、工具定义和策略决定是否执�
 
 **v0.0.1 提供工程骨架。** 当前仅开放健康检查，支持 YAML 配置、结构化日志和优雅停机。认证、授权、工具转发和审计将在后续版本实现。请勿将此版本作为实际工具的权限控制层。
 
-v0.1.0 正在开发中。[工具调用协议 v1](docs/tool-call-v1.md) 定义请求、响应、错误码和身份边界。当前可运行 `go test ./internal/call ./internal/protocol/v1` 验证契约，调用路由尚未启用。
+v0.1.0 正在开发中。[工具调用协议 v1](docs/tool-call-v1.md) 定义请求、响应、错误码和身份边界。[静态工具注册表](docs/registry.md) 在启动时加载工具定义，按名称查找固定目标并校验调用参数。调用路由尚未启用。
 
 ## 本地运行
 
@@ -56,6 +56,9 @@ make build
 | `server.shutdown_timeout` | `10s` | 停机时等待请求完成的时限 |
 | `log.level` | `info` | 最低日志级别，可选 `debug`、`info`、`warn`、`error` |
 | `log.format` | `json` | 可选 `json`、`text`，服务日志写入标准错误流 |
+| `tools` | `[]` | 工具列表，默认不注册工具。参见[工单示例](configs/tickets.yaml) |
+
+用 `make check-config CONFIG=configs/tickets.yaml` 校验示例工具定义。这个命令不会连接上游，也不会授予工具执行权限。
 
 超时值必须为正，且带时间单位，例如 `500ms` 或 `5s`。如需切换端口或日志格式，可将下面的内容保存到已被 Git 忽略的 `configs/aegis.local.yaml`。
 

@@ -37,16 +37,25 @@ type Call struct {
 
 // Bind checks completeness, not authentication or authorization.
 func Bind(requestID string, principal Principal, input Input) (Call, error) {
-	if strings.TrimSpace(requestID) == "" {
-		return Call{}, InternalError
+	c := Call{RequestID: requestID, Principal: principal, Input: input}
+	if err := c.Validate(); err != nil {
+		return Call{}, err
 	}
-	if strings.TrimSpace(principal.ID) == "" {
-		return Call{}, Unauthenticated
+	return c, nil
+}
+
+// Validate checks the structural invariants of a bound call.
+func (c Call) Validate() error {
+	if strings.TrimSpace(c.RequestID) == "" {
+		return InternalError
 	}
-	if !input.Tool.Valid() || input.Arguments == nil {
-		return Call{}, InvalidRequest
+	if strings.TrimSpace(c.Principal.ID) == "" {
+		return Unauthenticated
 	}
-	return Call{RequestID: requestID, Principal: principal, Input: input}, nil
+	if !c.Input.Tool.Valid() || c.Input.Arguments == nil {
+		return InvalidRequest
+	}
+	return nil
 }
 
 // Decision is an internal policy outcome. The zero value denies execution.

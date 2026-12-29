@@ -1,0 +1,13 @@
+# Example only. These endpoints are placeholders for the local mock service.
+tools:
+  - name: ticket.read
+    target: http://127.0.0.1:9091/tickets/read
+    parameters:
+      project:   {type: string, required: true}
+      ticket_id: {type: string, required: true}
+
+  - name: ticket.delete
+    target: http://127.0.0.1:9091/tickets/delete
+    parameters:
+      project:   {type: string, required: true}
+      ticket_id: {type: string, required: true}

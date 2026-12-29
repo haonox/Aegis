@@ -6,6 +6,7 @@
 - `internal/config` 负责配置默认值、解析与校验。修改配置时同步更新示例和 README。
 - `internal/call` 定义调用主体、工具输入、策略决定和执行结果。领域类型不依赖 HTTP。
 - `internal/protocol/v1` 实现[工具调用协议](docs/tool-call-v1.md)的 JSON 编解码和错误映射。改变契约时同步更新示例和测试。
+- `internal/registry` 负责[静态工具注册](docs/registry.md)、精确查找和参数校验。修改参数类型时须检查快照隔离，新增可变类型时必须处理深拷贝。
 - `internal/server` 管理 HTTP 路由、超时和停机流程。后续新增的权限决策应独立于具体协议，并能在不启动 HTTP 服务的情况下测试。
 
 优先使用标准库。新增依赖时说明用途，运行 `go mod tidy` 并一并提交依赖文件的变更。请勿提交凭据和真实工具调用数据。

@@ -8,3 +8,6 @@ server:
 log:
   level: info
   format: json
+
+# No tools are registered by default. See tickets.yaml for an example.
+tools: []
