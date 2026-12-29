@@ -24,6 +24,7 @@ func TestRoutes(t *testing.T) {
 		{"POST", "/healthz", http.StatusMethodNotAllowed},
 		{"GET", "/", http.StatusNotFound},
 		{"POST", "/tools/call", http.StatusNotFound},
+		{"POST", "/v1/tools/call", http.StatusNotFound},
 	} {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
 			w := httptest.NewRecorder()
