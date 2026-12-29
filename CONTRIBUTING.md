@@ -4,6 +4,7 @@
 
 - `cmd/aegis` 解析命令行参数，初始化日志和监听器，处理进程信号。
 - `internal/config` 负责配置默认值、解析与校验。修改配置时同步更新示例和 README。
+- `internal/auth` 按静态令牌验证主体。[认证适配器](docs/auth.md)负责提取 HTTP 凭据，认证核心不依赖 HTTP。请勿将凭据加入错误、日志或审计字段。
 - `internal/call` 定义调用主体、工具输入、策略决定和执行结果。领域类型不依赖 HTTP。
 - `internal/protocol/v1` 实现[工具调用协议](docs/tool-call-v1.md)的 JSON 编解码和错误映射。改变契约时同步更新示例和测试。
 - `internal/registry` 负责[静态工具注册](docs/registry.md)、精确查找和参数校验。修改参数类型时须检查快照隔离，新增可变类型时必须处理深拷贝。

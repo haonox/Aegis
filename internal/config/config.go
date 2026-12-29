@@ -12,13 +12,15 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/haonox/Aegis/internal/auth"
 	"github.com/haonox/Aegis/internal/registry"
 )
 
 type Config struct {
-	Server   Server            `yaml:"server"`
-	Log      Log               `yaml:"log"`
-	Registry registry.Registry `yaml:"-"`
+	Server   Server             `yaml:"server"`
+	Log      Log                `yaml:"log"`
+	Registry registry.Registry  `yaml:"-"`
+	Auth     auth.Authenticator `yaml:"-"`
 }
 
 type Server struct {
@@ -69,8 +71,9 @@ func Load(path string) (Config, error) {
 func decode(r io.Reader) (Config, error) {
 	// Keep the mutable YAML definitions out of the runtime configuration.
 	target := &struct {
-		Config `yaml:",inline"`
-		Tools  []*registry.Definition `yaml:"tools"`
+		Config      `yaml:",inline"`
+		Tools       []*registry.Definition `yaml:"tools"`
+		Credentials authConfig             `yaml:"auth"`
 	}{Config: defaults()}
 	dec := yaml.NewDecoder(r)
 	dec.KnownFields(true)
@@ -99,6 +102,10 @@ func decode(r io.Reader) (Config, error) {
 		definitions[i] = *def
 	}
 	target.Registry, err = registry.New(definitions)
+	if err != nil {
+		return Config{}, err
+	}
+	target.Auth, err = target.Credentials.load()
 	if err != nil {
 		return Config{}, err
 	}

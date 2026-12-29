@@ -11,3 +11,7 @@ log:
 
 # No tools are registered by default. See tickets.yaml for an example.
 tools: []
+
+# Principal IDs map to environment variable names, never token values.
+auth:
+  token_env: {}

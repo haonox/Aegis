@@ -1,5 +1,5 @@
-// Package v1 defines the HTTP/JSON tool call contract. It does not authenticate,
-// authorize, or execute requests.
+// Package v1 defines the HTTP/JSON tool call contract and authentication
+// adapter. It does not authorize or execute requests.
 package v1
 
 import (

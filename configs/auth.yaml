@@ -1,0 +1,4 @@
+# Local authentication example. Supply the value through the environment.
+auth:
+  token_env:
+    support: AEGIS_SUPPORT_TOKEN

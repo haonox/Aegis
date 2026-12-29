@@ -54,7 +54,7 @@ func execute(args []string, stdout, stderr io.Writer) int {
 	}
 
 	logger := newLogger(stderr, cfg.Log)
-	logger.Info("tool registry loaded", "tools", cfg.Registry.Len())
+	logger.Info("gateway configuration loaded", "tools", cfg.Registry.Len(), "principals", cfg.Auth.Len())
 	if err := run(cfg.Server, logger); err != nil {
 		logger.Error("server failed", "error", err)
 		return 1
