@@ -15,3 +15,7 @@ tools: []
 # Principal IDs map to environment variable names, never token values.
 auth:
   token_env: {}
+
+# No matching allow rule means no tool execution.
+policy:
+  rules: []

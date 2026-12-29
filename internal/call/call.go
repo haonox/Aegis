@@ -59,9 +59,10 @@ func (c Call) Validate() error {
 }
 
 // Decision is an internal policy outcome. The zero value denies execution.
-// Reason and PolicyVersion are for audit, not for public error messages.
+// RuleID, Reason and PolicyVersion are internal audit data.
 type Decision struct {
 	Allowed       bool
+	RuleID        string
 	Reason        string
 	PolicyVersion string
 }

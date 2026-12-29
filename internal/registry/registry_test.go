@@ -98,6 +98,15 @@ func TestSnapshots(t *testing.T) {
 		t.Fatal(err)
 	}
 	bound.Input.Arguments["project"] = "beta"
+	if !r.Owns(resolved) || build(t, definition()).Owns(resolved) || r.Owns(registry.Resolved{}) {
+		t.Fatal("resolved call lost its registry identity")
+	}
+	if !tool.Accepts("project", "alpha") || tool.Accepts("project", false) || tool.Accepts("role", "support") {
+		t.Fatal("unexpected parameter validation")
+	}
+	if v, ok := resolved.Argument("project"); !ok || v != "alpha" || resolved.Principal() != bound.Principal || resolved.ToolName() != bound.Input.Tool {
+		t.Fatal("unexpected scalar view of the resolved call")
+	}
 	copy := resolved.Call()
 	copy.Input.Arguments["project"] = "gamma"
 	if got := resolved.Call(); got.Input.Arguments["project"] != "alpha" || got.Principal.ID != "support" ||

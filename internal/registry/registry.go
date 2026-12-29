@@ -29,9 +29,15 @@ type Tool struct {
 	required   int
 }
 
+// Accepts reports whether a policy literal matches a declared parameter type.
+func (t Tool) Accepts(name string, value any) bool {
+	p, ok := t.parameters[name]
+	return ok && p.accepts(value)
+}
+
 // Registry is immutable after construction. The zero value has no tools.
 type Registry struct {
-	tools map[call.ToolName]Tool
+	tools map[call.ToolName]*Tool
 }
 
 // New takes a snapshot of all definitions or fails without a partial registry.
@@ -39,7 +45,7 @@ func New(definitions []Definition) (Registry, error) {
 	if len(definitions) == 0 {
 		return Registry{}, nil
 	}
-	tools := make(map[call.ToolName]Tool, len(definitions))
+	tools := make(map[call.ToolName]*Tool, len(definitions))
 	for i, def := range definitions {
 		if !def.Name.Valid() {
 			return Registry{}, fmt.Errorf("tools[%d]: invalid tool name", i)
@@ -51,7 +57,7 @@ func New(definitions []Definition) (Registry, error) {
 		if err != nil {
 			return Registry{}, fmt.Errorf("tool %q: %w", def.Name, err)
 		}
-		tools[def.Name] = tool
+		tools[def.Name] = &tool
 	}
 	return Registry{tools: tools}, nil
 }
@@ -60,13 +66,21 @@ func (r Registry) Len() int { return len(r.tools) }
 
 func (r Registry) Lookup(name call.ToolName) (Tool, bool) {
 	tool, ok := r.tools[name]
-	return tool, ok
+	if !ok {
+		return Tool{}, false
+	}
+	return *tool, true
+}
+
+// Owns prevents using a call resolved against a different registry snapshot.
+func (r Registry) Owns(c Resolved) bool {
+	return c.tool != nil && r.tools[c.bound.Input.Tool] == c.tool
 }
 
 // Resolved holds the validated argument snapshot and the matching fixed target.
 type Resolved struct {
-	bound  call.Call
-	target string
+	bound call.Call
+	tool  *Tool
 }
 
 // Call returns an independent copy for policy or execution. Only scalar
@@ -77,7 +91,21 @@ func (r Resolved) Call() call.Call {
 	return c
 }
 
-func (r Resolved) Target() string { return r.target }
+func (r Resolved) Target() string {
+	if r.tool == nil {
+		return ""
+	}
+	return r.tool.Target
+}
+
+func (r Resolved) Principal() call.Principal { return r.bound.Principal }
+func (r Resolved) ToolName() call.ToolName   { return r.bound.Input.Tool }
+
+// Argument exposes one immutable scalar without cloning the entire map.
+func (r Resolved) Argument(name string) (any, bool) {
+	value, ok := r.bound.Input.Arguments[name]
+	return value, ok
+}
 
 // Resolve requires a bound call. The caller is responsible for authenticating
 // the principal before binding it.
@@ -85,7 +113,7 @@ func (r Registry) Resolve(c call.Call) (Resolved, error) {
 	if err := c.Validate(); err != nil {
 		return Resolved{}, err
 	}
-	tool, ok := r.Lookup(c.Input.Tool)
+	tool, ok := r.tools[c.Input.Tool]
 	if !ok {
 		return Resolved{}, call.ToolNotFound
 	}
@@ -93,5 +121,5 @@ func (r Registry) Resolve(c call.Call) (Resolved, error) {
 		return Resolved{}, call.InvalidArguments
 	}
 	c.Input.Arguments = maps.Clone(c.Input.Arguments)
-	return Resolved{bound: c, target: tool.Target}, nil
+	return Resolved{bound: c, tool: tool}, nil
 }

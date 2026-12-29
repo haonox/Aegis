@@ -1,0 +1,31 @@
+# Local example. Authentication and policy evaluation do not call these URLs.
+auth:
+  token_env:
+    support: AEGIS_SUPPORT_TOKEN
+
+tools:
+  - name: ticket.read
+    target: http://127.0.0.1:9091/tickets/read
+    parameters:
+      project:   {type: string, required: true}
+      ticket_id: {type: string, required: true}
+  - name: ticket.delete
+    target: http://127.0.0.1:9091/tickets/delete
+    parameters:
+      project:   {type: string, required: true}
+      ticket_id: {type: string, required: true}
+
+policy:
+  version: tickets-v1
+  rules:
+    - id: support-read-alpha
+      effect: allow
+      principal: support
+      tool: ticket.read
+      equals:
+        project: alpha
+    - id: support-no-delete
+      effect: deny
+      principal: support
+      tool: ticket.delete
+      all_arguments: true
